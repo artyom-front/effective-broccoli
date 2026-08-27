@@ -1,3 +1,4 @@
+// src\app\api\v1\consultation\route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { env } from '@/domains/shared/config/env';
 import { z } from 'zod';

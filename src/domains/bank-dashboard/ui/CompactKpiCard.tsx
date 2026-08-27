@@ -1,3 +1,4 @@
+// src\domains\bank-dashboard\ui\CompactKpiCard.tsx
 import { Info } from 'lucide-react';
 
 type Tone = 'red' | 'blue' | 'rose' | 'slate';

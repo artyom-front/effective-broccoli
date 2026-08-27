@@ -1,3 +1,4 @@
+// src\app\api\cron\sync-deals\route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { syncDeals } from '@/domains/bank-dashboard/api/syncDeals';
 

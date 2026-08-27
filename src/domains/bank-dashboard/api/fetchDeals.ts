@@ -1,3 +1,4 @@
+// src\domains\bank-dashboard\api\fetchDeals.ts
 import { callBitrix } from '@/domains/shared/api/b24Client';
 import type { B24Deal, B24Contact, B24User, DealDashboardSummary, FetchDealsResult, StageStat } from '@/domains/bank-dashboard/model/types';
 import { STAGE_MAP } from '@/domains/bank-dashboard/model/constants';

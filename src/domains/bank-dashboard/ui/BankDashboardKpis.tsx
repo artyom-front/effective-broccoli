@@ -1,3 +1,4 @@
+// src\domains\bank-dashboard\ui\BankDashboardKpis.tsx
 import type { DealDashboardSummary } from '@/domains/bank-dashboard/model/types';
 import { CompactKpiCard } from '@/domains/bank-dashboard/ui/CompactKpiCard';
 

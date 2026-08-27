@@ -1,3 +1,4 @@
+// src\scripts\sync-full.ts
 import { syncDeals } from '@/domains/bank-dashboard/api/syncDeals';
 
 console.log('🚀 Starting full sync...');
