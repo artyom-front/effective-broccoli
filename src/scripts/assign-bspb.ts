@@ -1,3 +1,4 @@
+// src\scripts\assign-bspb.ts
 import { prisma } from '@/lib/prisma';
 
 async function main() {

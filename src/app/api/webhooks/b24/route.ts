@@ -1,5 +1,8 @@
+// src\app\api\webhooks\b24\route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+
+export const dynamic = 'force-dynamic'; 
 
 export async function POST(req: NextRequest) {
   // 1. Проверка секрета (токен в query-параметре)

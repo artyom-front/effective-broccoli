@@ -1,3 +1,4 @@
+// src\scripts\flag-internal-deals.ts
 import { prisma } from '@/lib/prisma';
 import { INTERNAL_SOURCE_IDS, INTERNAL_TITLE_PATTERNS } from '@/domains/bank-dashboard/model/constants';
 

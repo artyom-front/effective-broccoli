@@ -1,3 +1,4 @@
+// src\scripts\sync-contacts.ts
 import { prisma } from '@/lib/prisma';
 import { env } from '@/domains/shared/config/env';
 

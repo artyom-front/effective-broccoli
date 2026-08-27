@@ -9,6 +9,8 @@ import { getDealAnalytics } from '@/domains/bank-dashboard/api/getDealAnalytics'
 import { B24_FIELDS, BANK_TO_SOURCE_ID, BANK_TO_SOURCE_IDS, extractInnFromTitle } from '@/domains/bank-dashboard/model/constants'; // 🆕 добавлен extractInnFromTitle
 import type { Prisma } from '@prisma/client';
 
+export const dynamic = 'force-dynamic'; 
+
 const BANK_URL_TO_CODE: Record<string, string> = {
   spb: 'bspb', bspb: 'bspb', sber: 'sber', vtb: 'vtb', alfa: 'alfa',
   tinkoff: 'tinkoff', raiff: 'raiff', otkritie: 'otkritie', psb: 'psb',
@@ -208,7 +210,7 @@ export async function GET(req: NextRequest) {
           : null,
         CONTACT_PHONE: contact?.phone ?? null,
         CONTACT_EMAIL: contact?.email ?? null,
-        COMMENTS: lastContact?.text ?? d.comments ?? '',
+        COMMENTS: lastContact?.text ?? '',
         LAST_CONTACT_DATE: lastContact?.date?.toISOString() ?? null,
         LAST_COMMENT_DATE: lastContact?.date?.toISOString() ?? null,
         STAGE_SINCE: stageSinceMap.get(d.b24Id)?.toISOString() ?? null,

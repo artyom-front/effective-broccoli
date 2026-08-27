@@ -1,5 +1,4 @@
 // src/domains/bank-dashboard/model/constants.ts
-
  
 export const BANK_TO_SOURCE_IDS: Record<string, string[]> = {
   bspb: ['21', '7', '42'],  // Все source_id теперь у bspb

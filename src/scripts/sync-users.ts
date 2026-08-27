@@ -1,3 +1,5 @@
+
+// src\scripts\sync-users.ts
 import { prisma } from '@/lib/prisma';
 import { env } from '@/domains/shared/config/env';
 

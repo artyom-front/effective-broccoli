@@ -9,6 +9,8 @@ import { BANK_TO_SOURCE_IDS, extractInnFromTitle } from '@/domains/bank-dashboar
 import ExcelJS from 'exceljs';
 import type { Prisma } from '@prisma/client';
 
+export const dynamic = 'force-dynamic'; 
+
 const BANK_URL_TO_CODE: Record<string, string> = {
   spb: 'bspb', bspb: 'bspb', sber: 'sber', vtb: 'vtb', alfa: 'alfa',
   tinkoff: 'tinkoff', raiff: 'raiff', otkritie: 'otkritie', psb: 'psb',
@@ -138,13 +140,28 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Нет данных для экспорта' }, { status: 404 });
     }
 
+    const ids = deals.map((d) => d.b24Id);
+
+    // 🆕 Загружаем последние комментарии для каждой сделки (поле `comments` в Deal — это отношение, а не строка)
+    const lastCommentsRaw = await prisma.dealComment.findMany({
+      where: { dealB24Id: { in: ids } },
+      orderBy: { createdAt: 'desc' },
+      select: { dealB24Id: true, text: true },
+    });
+
+    const lastCommentMap = new Map<number, string>();
+    for (const c of lastCommentsRaw) {
+      if (!lastCommentMap.has(c.dealB24Id)) {
+        lastCommentMap.set(c.dealB24Id, c.text);
+      }
+    }
+
     // === Создаём XLSX workbook ===
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'Bank Dashboard';
     workbook.created = new Date();
     const worksheet = workbook.addWorksheet('Сделки');
 
-    // Заголовки (только нужные 14 колонок)
     worksheet.columns = [
       { header: 'Дата создания', key: 'dateCreate', width: 14 },
       { header: 'Клиент', key: 'client', width: 50 },
@@ -162,7 +179,6 @@ export async function GET(req: NextRequest) {
       { header: 'Комментарии', key: 'comments', width: 60 },
     ];
 
-    // Стилизация заголовка
     const headerRow = worksheet.getRow(1);
     headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
     headerRow.fill = {
@@ -173,12 +189,13 @@ export async function GET(req: NextRequest) {
     headerRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
     headerRow.height = 22;
 
-    // Формат даты (dd.mm.yyyy)
     const dateFormat = 'dd.mm.yyyy';
 
-    // Добавляем строки данных
     for (const d of deals) {
+      // ✅ Исправлена опечатка: |a| → ||
       const inn = d.inn || d.newInn || extractInnFromTitle(d.title) || '';
+      const lastComment = lastCommentMap.get(d.b24Id) || '';
+
       const row = worksheet.addRow({
         dateCreate: d.b24DateCreate,
         client: d.title || '',
@@ -193,10 +210,9 @@ export async function GET(req: NextRequest) {
         sslStatus: SSL_STATUSES[d.sslStatus || ''] || d.sslStatus || '',
         okType: OK_TYPES[d.okType || ''] || d.okType || '',
         cloud: d.cloud ? 'Да' : 'Нет',
-        comments: d.comments || '',
+        comments: lastComment,  // ✅ последний комментарий из deal_comments
       });
 
-      // Формат для колонок с датами (индексы 1, 7, 8, 9, 10)
       [1, 7, 8, 9, 10].forEach((i) => {
         const cell = row.getCell(i);
         if (cell.value instanceof Date) {
@@ -204,20 +220,16 @@ export async function GET(req: NextRequest) {
         }
       });
 
-      // Выравнивание для читаемости
       row.alignment = { vertical: 'top', wrapText: true };
     }
 
-    // Автофильтр
     worksheet.autoFilter = {
       from: { row: 1, column: 1 },
       to: { row: deals.length + 1, column: 14 },
     };
 
-    // Заморозить первую строку (заголовок)
     worksheet.views = [{ state: 'frozen', ySplit: 1 }];
 
-    // === Отправляем файл ===
     const buffer = await workbook.xlsx.writeBuffer();
     const filename = `deals-${bankCode}-${new Date().toISOString().slice(0, 10)}.xlsx`;
 

@@ -3,10 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { env } from '@/domains/shared/config/env';
 import { B24_FIELDS, SOURCE_ID_TO_BANK, INTERNAL_SOURCE_IDS, INTERNAL_TITLE_PATTERNS, extractInnFromTitle } from '../model/constants';import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
-
-console.log('🔄 syncDeals.ts loaded at:', new Date().toISOString());
-console.log('🔄 Has assignedById in create?', typeof prisma.deal.create);
-
+ 
 const B24DealRawSchema = z.object({ ID: z.string() }).catchall(z.unknown());
 type B24DealRaw = z.infer<typeof B24DealRawSchema>;
 
@@ -106,12 +103,15 @@ export async function syncDeals(mode: 'full' | 'incremental' = 'incremental') {
           (rawSourceId ? INTERNAL_SOURCE_IDS.includes(rawSourceId) : false) ||
           INTERNAL_TITLE_PATTERNS.some((p) => titleStr.toUpperCase().includes(p.toUpperCase()));
 
-        const orgRelation = orgCode ? {
-          connectOrCreate: {
+        let organizationId: number | null = null;
+        if (orgCode) {
+          const org = await prisma.organization.upsert({
             where: { code: orgCode },
             create: { code: orgCode, name: orgCode.toUpperCase(), b24SourceIds: [orgCode] },
-          },
-        } : undefined;
+            update: {},
+          });
+          organizationId = org.id;
+        }
 
         const newStage = str(deal.STAGE_ID);
 
@@ -136,7 +136,6 @@ export async function syncDeals(mode: 'full' | 'incremental' = 'incremental') {
           sslStatus: str(deal[B24_FIELDS.SSL_STATUS]),
           okType: str(deal[B24_FIELDS.OK_TYPE]),
           nextContactDate: parseDate(deal[B24_FIELDS.NEXT_CONTACT_DATE]),
-          comments: str(deal.COMMENTS),
           b24DateCreate: parseDate(deal.DATE_CREATE),
           b24DateModify: parseDate(deal.DATE_MODIFY),
           opportunity: deal.OPPORTUNITY != null && deal.OPPORTUNITY !== ''
@@ -151,15 +150,27 @@ export async function syncDeals(mode: 'full' | 'incremental' = 'incremental') {
         };
 
         // 🛡 Защита от потери данных: null → undefined (Prisma пропустит поле)
-        const skipNull = <T,>(v: T | null): T | undefined => (v === null ? undefined : v);
-        const updateData = Object.fromEntries(
-          Object.entries(fields).map(([k, v]) => [k, skipNull(v as T | null)])
+           const updateData = Object.fromEntries(
+          Object.entries(fields).map(([k, v]) => [k, v === null ? undefined : v])
         );
+
+            const createData = {
+          b24Id,
+          ...fields,
+          ...(organizationId !== null ? { organizationId } : {}),
+        };
+
+
+         const updateDataObj = {
+          ...updateData,
+          deleted: false,
+          ...(organizationId !== null ? { organizationId } : {}),
+        };
 
         const upsertOp = prisma.deal.upsert({
           where: { b24Id },
-          create: { b24Id, ...fields, organization: orgRelation },
-          update: { ...updateData, deleted: false, organization: orgRelation },
+          create: createData,
+          update: updateDataObj,
         });
         operations.push(upsertOp);
 
